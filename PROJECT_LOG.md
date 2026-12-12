@@ -1,0 +1,16 @@
+# Project log — The Last Forecast video package
+
+## 2026-12-11
+
+- Created the final 40-minute illustrated master with English captions and speaker labels, the Noel-color Incredible Videos logo, subtle holiday-light/snowflake trims, a mid-video like prompt, and an end card pointing viewers to the upcoming Hoshikawa episode.
+- Prepared five 7:52 vertical chapters for Instagram, TikTok, Facebook, and YouTube. The first four direct viewers to the available next part; Part 5 teases the next episode. These are standard YouTube videos, not Shorts.
+- Added the approved logo as `logo.png` in the Drive project folder and updated `videoviews.md` with the final links.
+- Moved superseded video and logo versions to Google Drive Trash after the user authorized cleanup. They are recoverable from Trash; no permanent deletion was done.
+- Shared Drive folder: https://drive.google.com/drive/folders/1fzQiSbq7D0PFjDy7C8obh8zHcdQKjFsy
+- Final links and delivery notes: [`videoviews.md`](videoviews.md)
+
+### Release caveats
+
+- The videos are narrated painterly animatics with limited motion, not frame-by-frame animation.
+- Caption timing is estimated from the supplied script and needs review against audio before publication.
+- The files are prepared in Drive but have not been posted to social accounts. Reach or view counts are not guaranteed.
