@@ -9,6 +9,13 @@
 - Shared Drive folder: https://drive.google.com/drive/folders/1fzQiSbq7D0PFjDy7C8obh8zHcdQKjFsy
 - Final links and delivery notes: [`videoviews.md`](videoviews.md)
 
+## 2026-12-11 — V2 movie concept
+
+- Researched reported AI Asian-fantasy/short-film examples and recorded source links and caveats in `V2/00-research-and-brief.md`. The examples are directional; no universal best-performing formula or monetization outcome is guaranteed.
+- Based on the user's choices (epic tone, villager becomes wealthy through a clever invention, simple English, cross-platform), drafted a 30-second acted-scene concept, `V2/01_30-second-sample-scene.md`, about a villager's bamboo water-lift invention.
+- Created the Drive subfolder `V2` in the current project folder and uploaded the research brief, timed sample script, and animation tool requirements.
+- The 30-second deliverable is a script/animation brief, not a rendered video. Current workspace tools do not include a character-animation/video-generation renderer. The missing capabilities and pilot acceptance test are documented in `V2/02-animation-tools-needed.md`.
+
 ### Release caveats
 
 - The videos are narrated painterly animatics with limited motion, not frame-by-frame animation.

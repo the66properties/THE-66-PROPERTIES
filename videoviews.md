@@ -18,3 +18,8 @@ The 40-minute master and five 7:52 vertical cuts use the Noel-color logo, subtle
 - **Part 5 — The Signal After the Storm (7:52):** https://drive.google.com/file/d/1-IJLwVtRUhwLWlD4zwiG0F9xhbVzizJs/view?usp=drivesdk
 
 The vertical cuts are formatted for Instagram, TikTok, Facebook, and YouTube (as standard videos, not Shorts). They are prepared for posting but have not been posted. Caption timing is script-estimated; review before publication.
+
+## V2 — new original villager-to-wealth film concept
+https://drive.google.com/drive/folders/1_w3lm7O_h_njqn_1gLkViyEb8lUcsD7g
+
+The folder contains the trend research and brief, a 30-second **time-coded animated-scene script** (not a rendered MP4), and the transparent animation-tool requirements. A real moving-character clip is blocked until a video-generation/character-animation tool is available in this workspace.
