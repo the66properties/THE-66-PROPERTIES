@@ -1,6 +1,13 @@
 name: Render 2D sunlight explainer reel
 
 on:
+  push:
+    branches:
+      - arena/69bdebe6-the-66-properties
+    paths:
+      - 'V2/quick_2d/**'
+      - '.github/workflows/render-sunlight-2d-reel.yml'
+      - '!V2/quick_2d/sunlight_is_old_reel.mp4'
   workflow_dispatch:
 
 permissions:
