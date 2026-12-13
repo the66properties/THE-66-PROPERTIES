@@ -34,7 +34,7 @@ The repository lists separate skills for Blender previs/storyboards, rigging, an
 
 ## Environment status
 
-The current workspace check found no `ffmpeg` or `blender` executable on PATH. No GitHub skill has been installed or executed, and no video has been rendered. These GitHub skills provide instructions/code, but they do not themselves make the missing renderer available. Therefore the requested finished sample is still not produced.
+The workspace has no system `ffmpeg` or `blender` executable on PATH. A custom 2D pilot was later rendered with Pillow and an FFmpeg binary bundled by the Python `imageio-ffmpeg` package; no GitHub skill was installed or executed. That pilot is a limited proof-of-concept, not the intended cinematic 3D style. The GitHub skills remain candidates for future production work.
 
 ## Source links
 

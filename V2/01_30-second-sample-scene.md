@@ -4,7 +4,7 @@
 **Genre:** Epic, original rural-fantasy adventure  
 **Format target:** 9:16 master, adaptable to 16:9; cross-platform  
 **Language:** Simple English dialogue; no voiceover  
-**Status:** This is a time-coded scene script and animation brief, **not a rendered video**. The current workspace has no character-animation/video-generation tool, so I cannot honestly deliver moving footage yet.
+**Status:** A 30-second stylized 2D animated pilot with moving characters, generated spoken dialogue, and subtitles has been rendered and uploaded to the V2 Drive folder. It is a limited proof-of-concept, not a polished 3D/feature-film-quality sample; dialogue voices are synthetic and should be checked by ear before approval.
 
 ## Premise
 

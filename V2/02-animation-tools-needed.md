@@ -1,8 +1,8 @@
 # V2 — Tools required for a real animated sample
 
-## Current limitation
+## Current capability and limitation
 
-The tools currently exposed in this workspace can generate still images and speech, but do not include a text-to-video/image-to-video or character-animation renderer. FFmpeg can assemble and edit video, but cannot create character acting by itself. Therefore, the 30-second scene in `01-30-second-sample-scene.md` is a production-ready script/animation brief, not a movie clip.
+A first 30-second pilot has now been rendered as a custom, stylized 2D animation using Python/Pillow and a bundled FFmpeg encoder, with generated dialogue voices and subtitles. See `last-waterwheel-sample.mp4` and `05-sample-delivery-notes.md`. It contains visibly moving, drawn characters and scene action, but is not the originally envisioned cinematic 3D animation or polished feature-film output. Blender and system FFmpeg are not installed in the workspace; the pilot does not depend on Blender.
 
 ## Required capabilities and candidate tool
 
