@@ -1,6 +1,9 @@
 name: Remote AI video sample
 
 on:
+  push:
+    branches:
+      - arena/69bdebe6-the-66-properties
   workflow_dispatch:
     inputs:
       prompt:
@@ -24,9 +27,14 @@ jobs:
           python-version: '3.11'
       - name: Call public LTX-Video inference Space
         env:
-          PROMPT: ${{ inputs.prompt }}
+          INPUT_PROMPT: ${{ github.event.inputs.prompt }}
         run: |
           python -m pip install --quiet requests
+          if [ -n "$INPUT_PROMPT" ]; then
+            export PROMPT="$INPUT_PROMPT"
+          else
+            export PROMPT='Photorealistic cinematic opening shot for an original fictional mountain-village drama, not resembling any existing film or actor. At dawn beside a dry stone well above a narrow stream, a lean young village mechanic in a patched indigo work jacket watches as his adult sister in a rust-red shirt tips an empty wooden bucket and one last drop falls into dust. Natural dawn haze, muted slate and earth colors, realistic skin and worn cloth, a slow gentle camera push, restrained emotional acting, believable physical motion, no magic, no text, no logos, no watermark.'
+          fi
           python V2/run_ltx_space.py
       - name: Retain generated MP4 briefly for retrieval
         uses: actions/upload-artifact@v4
