@@ -27,17 +27,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Call public LTX-Video inference Space
+      - name: Generate moving dialogue scene with public LTX-Video Space
         env:
           INPUT_PROMPT: ${{ github.event.inputs.prompt }}
         run: |
-          python -m pip install --quiet requests
+          python -m pip install --quiet requests edge-tts
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           if [ -n "$INPUT_PROMPT" ]; then
             export PROMPT="$INPUT_PROMPT"
           else
-            export PROMPT='Photorealistic cinematic opening shot for an original fictional mountain-village drama, not resembling any existing film or actor. At dawn beside a dry stone well above a narrow stream, a lean young village mechanic in a patched indigo work jacket watches as his adult sister in a rust-red shirt tips an empty wooden bucket and one last drop falls into dust. Natural dawn haze, muted slate and earth colors, realistic skin and worn cloth, a slow gentle camera push, restrained emotional acting, believable physical motion, no magic, no text, no logos, no watermark.'
+            export PROMPT='Photorealistic live-action period drama in a poor rural Chinese mountain village circa 1910. One uninterrupted 8.5-second medium-wide tracking shot, camera follows two adult East Asian siblings from behind at a respectful distance as they walk through a narrow dirt lane toward a dry wooden waterwheel. They stay full-body and small in frame; never turn their faces toward camera. Older mud-brick and timber homes, worn plaster, handwoven cotton and wool clothing, simple cloth shoes, woodsmoke, a few clay jars, hand tools and terraced hills; historically plausible and materially poor, no modern objects. Mei carries an empty bucket and points toward fresh scrape marks on the water gate; Jun slows, follows her gesture and places one hand on the old gate latch. They move naturally, exchange a quiet line while facing away from camera, then continue toward the wheel. A mysterious fresh brass key hangs on red thread at Mei’s belt. Real gait, natural cloth movement, subtle handheld camera travel, motivated blocking, restrained acting, cloudy dawn, natural skin and film grain, documentary-like cinematic composition, no close-up, no visible lip-sync, no giant faces, no posed stillness, no stereotypes, no fantasy, no text, no logo, no watermark.'
           fi
           python V2/run_ltx_space.py
+          python V2/add_dialogue_track.py
       - name: Retain generated MP4 briefly for retrieval
         uses: actions/upload-artifact@v4
         with:

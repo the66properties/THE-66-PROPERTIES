@@ -17,7 +17,7 @@ import requests
 
 BASE = 'https://lightricks-ltx-video-distilled.hf.space'
 API = f'{BASE}/gradio_api/call/text_to_video'
-OUT = Path('V2/remote_ai_video_sample.mp4')
+OUT = Path('V2/remote_ai_video_raw.mp4')
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
     if not prompt:
         raise SystemExit('PROMPT input is required')
     # Explicitly constrain generated output to one short, manageable sample.
-    payload = {'data': [prompt, 'blurry, distorted limbs, duplicated people, text, watermark', '', '', 512, 704, 'text-to-video', 6.0, 9, 20261211, True, 1.0, True]}
+    payload = {'data': [prompt, 'blurry, distorted limbs, duplicated people, text, watermark', '', '', 512, 704, 'text-to-video', 8.5, 9, 20261211, True, 1.0, True]}
     headers = {'Content-Type': 'application/json'}
     token = os.environ.get('HF_TOKEN')
     if token:
