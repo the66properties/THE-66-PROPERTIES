@@ -17,23 +17,28 @@ def main():
     if not REFERENCE.is_file():
         raise SystemExit(f'Missing character reference image: {REFERENCE}')
     token = os.environ.get('HF_TOKEN') or None
-    client = Client(BASE, hf_token=token, verbose=False)
-    result = client.predict(
-        prompt,
-        'worst quality, blurry, distorted, inconsistent face, costume change, deformed hands, text, watermark',
-        handle_file(str(REFERENCE)),
-        None,
-        512,
-        704,
-        'image-to-video',
-        8.5,
-        9,
-        20261211,
-        True,
-        1.0,
-        True,
-        api_name='/image_to_video',
-    )
+    try:
+        client = Client(BASE, hf_token=token, verbose=False)
+        result = client.predict(
+            prompt,
+            'worst quality, blurry, distorted, inconsistent face, costume change, deformed hands, text, watermark',
+            handle_file(str(REFERENCE)),
+            None,
+            512,
+            704,
+            'image-to-video',
+            8.5,
+            9,
+            20261211,
+            True,
+            1.0,
+            True,
+            api_name='/image_to_video',
+        )
+    except Exception as exc:
+        message = f'{type(exc).__name__}: {str(exc)[:400]}'
+        print(f'::error title=Image-conditioned generation failed::{message}')
+        raise
     video = result[0] if isinstance(result, (tuple, list)) else result
     if isinstance(video, dict):
         video = video.get('video') or video.get('path')
