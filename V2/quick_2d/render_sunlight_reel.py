@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Render a simple original 2D vertical explainer reel with Pillow + FFmpeg."""
+"""Render an original, music-backed 2D vertical science reel."""
 from __future__ import annotations
 import math
-import os
 import subprocess
+import wave
 from pathlib import Path
 
 import imageio_ffmpeg
@@ -13,206 +13,264 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS, DURATION = 720, 1280, 30, 30
 OUT = Path('V2/quick_2d/sunlight_is_old_reel.mp4')
 VOICE = Path('V2/quick_2d/narration.mp3')
+MUSIC = Path('V2/quick_2d/original_warm_bed.wav')
 
-NAVY = (9, 18, 43)
-INK = (20, 31, 55)
-CREAM = (255, 248, 224)
-YELLOW = (255, 194, 66)
-CORAL = (255, 117, 93)
-BLUE = (87, 177, 255)
-MINT = (117, 231, 196)
+NIGHT = (11, 15, 48)
+PURPLE = (34, 41, 105)
+PAPER = (255, 250, 237)
+SUN = (255, 184, 63)
+CORAL = (255, 106, 111)
+CYAN = (93, 222, 231)
+GREEN = (120, 224, 177)
 
+FONT_PATHS = {
+    True: ['/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf'],
+    False: ['/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', '/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf'],
+}
 
-def font(size: int, bold: bool = False):
-    candidates = [
-        '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf' if bold else '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-        '/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf' if bold else '/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf',
-    ]
-    for p in candidates:
-        if Path(p).is_file():
-            return ImageFont.truetype(p, size)
+def ft(size, bold=True):
+    for path in FONT_PATHS[bold]:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size)
     return ImageFont.load_default()
 
-FONTS = {k: font(v, k in ('title', 'bold')) for k, v in {
-    'title': 62, 'bold': 43, 'body': 33, 'small': 24, 'number': 92
-}.items()}
+F_TITLE = ft(68)
+F_HEAD = ft(50)
+F_BODY = ft(34, False)
+F_LABEL = ft(25)
+F_NUM = ft(110)
+F_MICRO = ft(20)
 
 
-def ease(x: float) -> float:
-    x = max(0.0, min(1.0, x))
-    return x * x * (3 - 2 * x)
+def ease(v):
+    v = max(0., min(1., v))
+    return v*v*(3-2*v)
 
 
-def center_text(d, text, y, f, fill, spacing=10):
-    box = d.multiline_textbbox((0, 0), text, font=f, align='center', spacing=spacing, stroke_width=0)
-    x = (W - (box[2] - box[0])) / 2
-    d.multiline_text((x, y), text, font=f, fill=fill, align='center', spacing=spacing)
+def text_center(d, text, y, font, fill=PAPER, spacing=6):
+    b = d.multiline_textbbox((0,0), text, font=font, align='center', spacing=spacing)
+    d.multiline_text(((W-(b[2]-b[0]))/2, y), text, font=font, fill=fill, align='center', spacing=spacing)
 
 
-def rounded(d, box, radius, fill, outline=None, width=2):
+def pill(d, box, fill, outline=None, width=2, radius=28):
     d.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=width)
 
 
-def base_frame(t):
-    # Clean deep-space gradient with restrained twinkling points.
-    y = np.linspace(0, 1, H, dtype=np.float32)[:, None, None]
-    top = np.array([9, 18, 43], dtype=np.float32)[None, None, :]
-    bottom = np.array([25, 46, 78], dtype=np.float32)[None, None, :]
-    row = top * (1 - y) + bottom * y
-    arr = np.repeat(row, W, axis=1).astype(np.uint8)
-    im = Image.fromarray(arr, 'RGB')
-    d = ImageDraw.Draw(im, 'RGBA')
-    for i in range(28):
-        x = (i * 173 + 37) % W
-        sy = (i * 239 + 81) % H
-        pulse = 90 + int(80 * (0.5 + 0.5 * math.sin(t * 2 + i)))
-        r = 1 + (i % 3 == 0)
-        d.ellipse((x-r, sy-r, x+r, sy+r), fill=(218, 231, 255, pulse))
+def glow(d, cx, cy, r, color, layers=6):
+    for i in range(layers, 0, -1):
+        rr = int(r * (1 + i*.23))
+        alpha = int(10 + 5*(layers-i))
+        d.ellipse((cx-rr,cy-rr,cx+rr,cy+rr), fill=(*color,alpha))
+    d.ellipse((cx-r,cy-r,cx+r,cy+r), fill=color)
+    d.ellipse((cx-r*.68,cy-r*.68,cx+r*.68,cy+r*.68), fill=(255,226,150))
+
+
+def draw_earth(d, cx, cy, r, spin=0):
+    d.ellipse((cx-r-9,cy-r-9,cx+r+9,cy+r+9), outline=(93,222,231,95), width=4)
+    d.ellipse((cx-r,cy-r,cx+r,cy+r), fill=(58,140,231))
+    # Stylized land masses shift subtly, not intended as a real map.
+    shift = math.sin(spin)*r*.13
+    d.polygon([(cx-r*.62+shift,cy-r*.12),(cx-r*.36,cy-r*.52),(cx-r*.08,cy-r*.39),(cx-r*.02,cy-r*.12),(cx-r*.26,cy+r*.04),(cx-r*.31,cy+r*.37),(cx-r*.54,cy+r*.22)], fill=(91,205,145))
+    d.polygon([(cx+r*.12-shift,cy-r*.22),(cx+r*.52,cy-r*.28),(cx+r*.42,cy+r*.05),(cx+r*.24,cy+r*.16),(cx+r*.35,cy+r*.43),(cx+r*.08,cy+r*.29)], fill=(91,205,145))
+    d.arc((cx-r*.78,cy-r*.92,cx+r*.36,cy+r*.91), 280, 80, fill=(179,248,235), width=max(4,int(r*.09)))
+
+
+def draw_moon(d,cx,cy,r):
+    d.ellipse((cx-r,cy-r,cx+r,cy+r), fill=(229,235,255))
+    for dx,dy,rr in [(-.28,-.25,.14),(.25,-.04,.1),(-.03,.34,.18),(.4,.28,.07)]:
+        q=rr*r
+        d.ellipse((cx+dx*r-q,cy+dy*r-q,cx+dx*r+q,cy+dy*r+q),fill=(186,200,230))
+
+
+def base(t):
+    y=np.linspace(0,1,H,dtype=np.float32)[:,None,None]
+    top=np.array([11,15,48],dtype=np.float32)[None,None,:]
+    bot=np.array([47,43,123],dtype=np.float32)[None,None,:]
+    arr=np.repeat(top*(1-y)+bot*y,W,axis=1).astype(np.uint8)
+    im=Image.fromarray(arr,'RGB')
+    d=ImageDraw.Draw(im,'RGBA')
+    # Small, crisp star field with a few gentle twinkles.
+    for i in range(34):
+        x=(i*191+61)%W; yy=(i*277+43)%H
+        a=90+int(110*(.5+.5*math.sin(t*1.8+i*1.2)))
+        r=2 if i%5==0 else 1
+        d.ellipse((x-r,yy-r,x+r,yy+r),fill=(224,238,255,a))
     return im
 
 
-def sun(d, cx, cy, r):
-    d.ellipse((cx-r-18, cy-r-18, cx+r+18, cy+r+18), fill=(255, 194, 66, 24))
-    d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=YELLOW)
-    d.ellipse((cx-r*.72, cy-r*.72, cx+r*.72, cy+r*.72), fill=(255, 221, 120))
+def label(d, txt, y=1170):
+    bounds=d.textbbox((0,0),txt,font=F_MICRO)
+    tw=bounds[2]-bounds[0]
+    pill(d,(34,y,34+tw+36,y+44),(10,16,48,205),outline=(255,255,255,45),width=1,radius=18)
+    d.text((52,y+9),txt,font=F_MICRO,fill=(235,241,255,245))
 
 
-def earth(d, cx, cy, r):
-    d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=(55, 142, 221))
-    d.arc((cx-r, cy-r, cx+r, cy+r), 200, 20, fill=(175, 233, 215), width=max(4, r//8))
-    # abstract, non-maplike land shapes
-    d.ellipse((cx-r*.48, cy-r*.32, cx-r*.02, cy+r*.08), fill=(107, 204, 151))
-    d.ellipse((cx+r*.12, cy+r*.04, cx+r*.48, cy+r*.42), fill=(107, 204, 151))
-    d.arc((cx-r-7, cy-r-7, cx+r+7, cy+r+7), 65, 300, fill=(133, 205, 255), width=4)
-
-
-def moon(d, cx, cy, r):
-    d.ellipse((cx-r, cy-r, cx+r, cy+r), fill=(224, 232, 241))
-    d.ellipse((cx-r*.75, cy-r*.2, cx-r*.15, cy+r*.33), fill=(196, 208, 222))
-    d.ellipse((cx+r*.05, cy-r*.55, cx+r*.34, cy-r*.26), fill=(196, 208, 222))
-    d.ellipse((cx+r*.18, cy+r*.08, cx+r*.55, cy+r*.43), fill=(196, 208, 222))
-
-
-def sunbeam_window(d, t, final=False):
-    # The final composition echoes the opening for a gentle visual loop.
-    x_s, y_s = 170, 490
-    sun(d, x_s, y_s, 76)
-    # window and sill
-    rounded(d, (330, 310, 650, 710), 18, (24, 39, 70), outline=(255, 248, 224, 110), width=5)
-    d.line((490, 315, 490, 705), fill=(255,248,224,100), width=5)
-    d.line((335, 510, 645, 510), fill=(255,248,224,100), width=5)
-    # moving ray and lit patch
-    ray_end = 355 + int(220 * ease((t % 2.7) / 2.7))
-    d.polygon([(225, 445), (ray_end, 475), (ray_end, 565), (225, 535)], fill=(255, 195, 68, 48))
-    d.line((215, 490, ray_end, 520), fill=(255, 214, 116, 235), width=8)
-    # simple seated viewer silhouette
-    d.ellipse((470, 725, 555, 810), fill=(CORAL[0], CORAL[1], CORAL[2], 255))
-    d.rounded_rectangle((457, 810, 576, 1015), radius=48, fill=(238, 118, 102, 255))
-    d.line((478, 1005, 442, 1125), fill=(238,118,102,255), width=34)
-    d.line((552, 1005, 604, 1120), fill=(238,118,102,255), width=34)
-    d.line((472, 865, 385, 820), fill=(238,118,102,255), width=26)
+def opening(d,t):
+    # Cinematic sunbeam across an architectural window, with a simple viewer silhouette.
+    cx,cy=122,480
+    for i in range(8,0,-1):
+        r=130+i*19
+        d.ellipse((cx-r,cy-r,cx+r,cy+r),fill=(255,184,63,7+i))
+    glow(d,cx,cy,118,SUN,6)
+    # Window frame, gently parallaxing right.
+    wx=337+int(7*math.sin(t*1.2))
+    pill(d,(wx,300,665,700),(22,30,78,120),outline=(230,240,255,155),width=6,radius=24)
+    d.line((wx+164,307,wx+164,694),fill=(230,240,255,110),width=5)
+    d.line((wx+8,505,657,505),fill=(230,240,255,110),width=5)
+    end=wx+int(160+145*ease((t%2.8)/2.8))
+    d.polygon([(230,435),(end,473),(end,555),(230,525)],fill=(255,201,90,32))
+    d.line((224,480,end,515),fill=(255,224,145,240),width=9)
+    # Friendly, minimal human silhouette
+    d.ellipse((490,735,574,819),fill=CORAL)
+    d.rounded_rectangle((468,815,590,1010),radius=48,fill=CORAL)
+    d.line((487,995,458,1114),fill=CORAL,width=34)
+    d.line((566,995,611,1110),fill=CORAL,width=34)
+    d.line((485,860,414,815),fill=CORAL,width=25)
 
 
 def scene(t):
-    im = base_frame(t)
-    d = ImageDraw.Draw(im, 'RGBA')
+    im=base(t); d=ImageDraw.Draw(im,'RGBA')
     if t < 4.5:
-        sunbeam_window(d, t)
-        center_text(d, 'THE SUNLIGHT ON YOU', 80, FONTS['small'], CREAM)
-        rounded(d, (158, 1070, 562, 1162), 28, (255, 248, 224, 245))
-        center_text(d, 'IS ALREADY 8m 20s OLD', 1087, FONTS['small'], INK)
+        opening(d,t)
+        text_center(d,'WAIT—THIS LIGHT',82,F_HEAD,PAPER)
+        text_center(d,'IS ALREADY',145,F_LABEL,CYAN)
+        text_center(d,'8 MINUTES OLD',190,F_TITLE,SUN)
+        label(d,'ONE SPACE FACT')
     elif t < 9.5:
-        sun(d, 155, 585, 82)
-        earth(d, 560, 585, 94)
-        d.line((250, 585, 462, 585), fill=(255, 194, 66, 220), width=6)
-        for x in range(260, 455, 32):
-            d.ellipse((x-5, 580, x+5, 590), fill=CREAM)
-        center_text(d, 'EARTH IS FARTHER\nTHAN IT LOOKS', 210, FONTS['bold'], CREAM)
-        center_text(d, 'about 150 million km', 735, FONTS['body'], MINT)
-        center_text(d, 'The journey is the whole point.', 1090, FONTS['small'], (222, 232, 250))
+        glow(d,145,590,88,SUN,5)
+        draw_earth(d,560,590,96,t)
+        # a dotted, luminous long-distance path
+        for x in range(248,480,23):
+            d.ellipse((x-4,586,x+4,594),fill=(255,250,237,200))
+        text_center(d,'IT LEFT THE SUN',208,F_HEAD,PAPER)
+        pill(d,(178,740,542,827),(255,250,237,242),radius=29)
+        text_center(d,'8 min 20 sec',758,F_HEAD,(21,28,68))
+        text_center(d,'ago.',856,F_BODY,CYAN)
+        label(d,'THE LIGHT-TRAVEL TIME')
     elif t < 15.5:
-        center_text(d, 'LIGHT TRAVELS FAST.', 205, FONTS['bold'], CREAM)
-        center_text(d, 'SPACE IS VERY, VERY BIG.', 264, FONTS['small'], MINT)
-        # path and animated photon
-        d.arc((95, 460, 625, 900), 195, 345, fill=(255, 255, 255, 130), width=5)
-        p = ease((t-9.5)/6)
-        px = int(140 + 430*p)
-        py = int(750 - 220*math.sin(p*math.pi))
-        sun(d, 135, 730, 48)
-        earth(d, 585, 730, 62)
-        d.ellipse((px-17, py-17, px+17, py+17), fill=(255,255,235,255))
-        d.ellipse((px-28, py-28, px+28, py+28), outline=(255,214,116,170), width=5)
-        rounded(d, (208, 1010, 512, 1120), 28, (255,248,224,240))
-        center_text(d, '8 min 20 sec', 1027, FONTS['bold'], INK)
+        text_center(d,'LIGHT MOVES AT',180,F_LABEL,CYAN)
+        text_center(d,'300,000 km/s',230,F_TITLE,PAPER)
+        text_center(d,'and still needs time.',320,F_BODY,(220,231,255))
+        # Big kinetic orbital path and photon streak.
+        d.arc((70,470,650,940),190,350,fill=(255,250,237,100),width=5)
+        p=ease((t-9.5)/6)
+        px=int(105+510*p); py=int(770-240*math.sin(p*math.pi))
+        glow(d,95,770,43,SUN,3); draw_earth(d,625,770,61,t)
+        for back in range(5,0,-1):
+            trailx=px-back*18
+            d.line((trailx,py,px,py),fill=(255,205,104,35+back*22),width=3+back)
+        glow(d,px,py,17,(255,250,237),2)
+        pill(d,(211,1035,510,1120),(255,184,63,240),radius=27)
+        text_center(d,'FAST ≠ INSTANT',1052,F_LABEL,(24,27,63))
+        label(d,'THE LONG WAY ROUND')
     elif t < 21:
-        earth(d, 360, 535, 158)
-        # curved direction indicator and orbiting dot
-        d.arc((145, 320, 575, 750), 205, 340, fill=(117,231,196,220), width=7)
-        angle = math.radians(210 + 110*ease((t-15.5)/5.5))
-        ex, ey = 360+184*math.cos(angle), 535+184*math.sin(angle)
-        d.ellipse((ex-13,ey-13,ex+13,ey+13), fill=(255,248,224,255))
-        center_text(d, 'YOU SEE IT AS IT WAS.', 820, FONTS['bold'], CREAM)
-        center_text(d, 'The light is a little late.', 900, FONTS['small'], (222,232,250))
-        # window + simple person silhouette below
-        rounded(d, (205, 1000, 515, 1160), 22, (24,39,70), outline=(255,248,224,130), width=4)
-        d.line((360,1005,360,1155), fill=(255,248,224,100), width=4)
-        d.line((210,1080,510,1080), fill=(255,248,224,100), width=4)
+        # Earth fills frame as a ray arrives; the day/night edge adds drama.
+        draw_earth(d,360,535,177,t*.75)
+        d.pieslice((183,358,537,712),90,270,fill=(12,17,52,170))
+        d.arc((171,346,549,724),250,75,fill=(117,238,225,230),width=10)
+        ang=math.radians(255+105*ease((t-15.5)/5.5))
+        ex=360+190*math.cos(ang); ey=535+190*math.sin(ang)
+        glow(d,int(ex),int(ey),17,SUN,3)
+        text_center(d,'EARTH IS',810,F_LABEL,CYAN)
+        text_center(d,'150 MILLION',860,F_TITLE,PAPER)
+        text_center(d,'kilometers away',940,F_BODY,(220,231,255))
+        label(d,'A POSTCARD FROM THE PAST')
     elif t < 26:
-        earth(d, 205, 595, 83)
-        moon(d, 525, 595, 48)
-        d.line((300, 595, 450, 595), fill=(224,232,241,220), width=6)
-        p = ease((t-21)/5)
-        x = int(310 + p*130)
-        d.ellipse((x-11, 584, x+11, 606), fill=CREAM)
-        center_text(d, 'MOONLIGHT?', 270, FONTS['bold'], CREAM)
-        rounded(d, (167, 790, 553, 922), 30, (255,248,224,245))
-        center_text(d, 'ABOUT 1.3 SECONDS', 816, FONTS['small'], INK)
-        center_text(d, 'A reflected ray crosses the gap.', 1010, FONTS['small'], (222,232,250))
+        # Explain moonlight as reflected sunlight with a clear two-leg ray.
+        glow(d,143,565,57,SUN,4); draw_moon(d,505,565,56); draw_earth(d,310,836,74,t)
+        d.line((211,539,440,539),fill=(255,210,119,225),width=6)
+        d.line((465,616,350,755),fill=(185,222,255,230),width=6)
+        for q in range(3):
+            d.ellipse((220+q*59,531,232+q*59,543),fill=PAPER)
+            d.ellipse((447-q*31,632+q*37,459-q*31,644+q*37),fill=(203,230,255))
+        text_center(d,'MOONLIGHT?',185,F_HEAD,PAPER)
+        pill(d,(80,988,640,1092),(255,250,237,242),radius=28)
+        text_center(d,'JUST 1.3 SECONDS',1014,F_HEAD,(22,29,72))
+        label(d,'REFLECTED SUNLIGHT')
     else:
-        sunbeam_window(d, t-26, final=True)
-        center_text(d, 'SPACE IS A LITTLE', 100, FONTS['small'], CREAM)
-        center_text(d, 'BIT OF TIME TRAVEL.', 140, FONTS['bold'], YELLOW)
-        # gently fade brightness at the tail for a clean repeat
-        fade = ease((t-29.3)/0.7)
+        opening(d,t-26)
+        text_center(d,'LOOK UP.',87,F_HEAD,CYAN)
+        text_center(d,'YOU ARE WATCHING',150,F_LABEL,PAPER)
+        text_center(d,'HISTORY ARRIVE.',190,F_TITLE,SUN)
+        # Repeat the small title tag of the first beat as the end loops back.
+        label(d,'ONE SPACE FACT')
+        fade=ease((t-29.55)/.45)
         if fade:
-            veil = Image.new('RGBA', (W,H), (9,18,43,int(75*fade)))
-            im = Image.alpha_composite(im.convert('RGBA'), veil).convert('RGB')
-        d = ImageDraw.Draw(im, 'RGBA')
-    # Small beat marker provides visual rhythm without clutter.
-    d.text((32, 1225), 'SUNLIGHT / EXPLAINED', font=FONTS['small'], fill=(222,232,250,185))
+            overlay=Image.new('RGBA',(W,H),(11,15,48,int(180*fade)))
+            im=Image.alpha_composite(im.convert('RGBA'),overlay).convert('RGB')
     return im
 
 
-def main():
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-    proc = subprocess.Popen([
-        ffmpeg, '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}',
-        '-r', str(FPS), '-i', '-', '-an', '-c:v', 'libx264', '-preset', 'veryfast',
-        '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(OUT)
-    ], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-    try:
-        for i in range(FPS * DURATION):
-            frame = scene(i / FPS).convert('RGB')
-            proc.stdin.write(frame.tobytes())
-        proc.stdin.close()
-        err = proc.stderr.read().decode('utf-8', 'replace')
-        code = proc.wait()
-        if code:
-            raise RuntimeError(err[-2500:])
-    finally:
-        if proc.poll() is None:
-            proc.kill()
-    if VOICE.exists():
-        tmp = OUT.with_name('sunlight_reel_with_audio.mp4')
-        subprocess.run([
-            ffmpeg, '-y', '-i', str(OUT), '-i', str(VOICE),
-            '-filter_complex', '[1:a]apad=pad_dur=30,volume=0.95[a]',
-            '-map', '0:v:0', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac',
-            '-b:a', '128k', '-t', str(DURATION), '-movflags', '+faststart', str(tmp)
-        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
-        tmp.replace(OUT)
-    print(f'Reel ready: {OUT} ({OUT.stat().st_size} bytes)')
+def create_music(path):
+    """Generate an original, gentle major-key synth bed; no sampled or borrowed music."""
+    sr=44100; n=sr*DURATION
+    x=np.arange(n,dtype=np.float32)/sr
+    out=np.zeros((n,2),dtype=np.float32)
+    # Gentle C–G–Am–F progression, two bars per chord.
+    chords=[(261.63,329.63,392.00),(196.00,246.94,392.00),(220.00,261.63,329.63),(174.61,220.00,349.23)]
+    bar=3.2
+    for k,chord in enumerate(chords):
+        start=k*bar*2; end=min(DURATION,(k+1)*bar*2)
+        mask=(x>=start)&(x<end)
+        local=x[mask]-start
+        fadein=np.minimum(local/.7,1.)
+        fadeout=np.minimum((end-x[mask])/.9,1.)
+        env=np.minimum(fadein,fadeout)
+        pad=np.zeros_like(local)
+        for f in chord:
+            pad += .55*np.sin(2*np.pi*f*local)+.16*np.sin(2*np.pi*2*f*local)
+        pad/=len(chord)*1.5
+        out[mask,0]+=pad*env*.12
+        out[mask,1]+=pad*env*.12
+    # Soft bell-like arpeggio, about two notes per second.
+    melody=[523.25,392.00,440.00,349.23,392.00,523.25,587.33,493.88]
+    beat=.62
+    for j,start in enumerate(np.arange(.25,DURATION,beat)):
+        f=melody[j%len(melody)]
+        i0=int(start*sr); length=min(int(.72*sr),n-i0)
+        if length<=0: continue
+        tt=np.arange(length,dtype=np.float32)/sr
+        env=np.exp(-tt*5.5)*(1-np.exp(-tt*55))
+        tone=(np.sin(2*np.pi*f*tt)+.18*np.sin(2*np.pi*2*f*tt))*env*.045
+        pan=.5+.28*math.sin(j*.8)
+        out[i0:i0+length,0]+=tone*(1-pan)
+        out[i0:i0+length,1]+=tone*pan
+    # Slow fade-in/out; cap levels comfortably beneath narration.
+    out*=np.minimum(x/1.3,1.)[:,None]
+    out*=np.minimum((DURATION-x)/1.5,1.)[:,None]
+    out=np.clip(out,-.65,.65)
+    pcm=(out*32767).astype('<i2')
+    with wave.open(str(path),'wb') as f:
+        f.setnchannels(2); f.setsampwidth(2); f.setframerate(sr); f.writeframes(pcm.tobytes())
 
-if __name__ == '__main__':
+
+def main():
+    OUT.parent.mkdir(parents=True,exist_ok=True)
+    ffmpeg=imageio_ffmpeg.get_ffmpeg_exe()
+    silent=OUT.with_name('sunlight_silent.mp4')
+    proc=subprocess.Popen([
+        ffmpeg,'-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
+        '-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart',str(silent)
+    ],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+    try:
+        for i in range(FPS*DURATION):
+            proc.stdin.write(scene(i/FPS).convert('RGB').tobytes())
+        proc.stdin.close(); err=proc.stderr.read().decode('utf-8','replace'); code=proc.wait()
+        if code: raise RuntimeError(err[-2500:])
+    finally:
+        if proc.poll() is None: proc.kill()
+    create_music(MUSIC)
+    if VOICE.exists():
+        subprocess.run([
+            ffmpeg,'-y','-i',str(silent),'-i',str(VOICE),'-i',str(MUSIC),
+            '-filter_complex','[1:a]volume=1.0[voice];[2:a]volume=0.42,afade=t=out:st=28:d=2[music];[voice][music]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95[a]',
+            '-map','0:v:0','-map','[a]','-c:v','copy','-c:a','aac','-b:a','160k','-t',str(DURATION),
+            '-movflags','+faststart',str(OUT)
+        ],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+    else:
+        silent.replace(OUT)
+    silent.unlink(missing_ok=True)
+    print(f'Polished 2D reel saved: {OUT} ({OUT.stat().st_size} bytes)')
+
+if __name__=='__main__':
     main()

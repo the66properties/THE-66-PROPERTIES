@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Generate the original short narration track for the 2D sunlight reel."""
+"""Generate a warm, expressive English narration track for the 2D reel."""
 import asyncio
 from pathlib import Path
 import edge_tts
 
 TEXT = (
-    'The sunlight on you right now began its trip from the Sun about eight minutes and twenty seconds ago. '
-    'Light moves incredibly fast, but Earth is about one hundred and fifty million kilometers away. '
-    'So the Sun you see is a little late. '
-    'Moonlight? About one-point-three seconds from the Moon to Earth. '
-    'Space is a little bit of time travel.'
+    'You know that warm light on your face? It left the Sun eight minutes and twenty seconds ago. '
+    'Light races through space at nearly three hundred thousand kilometers per second. '
+    'But Earth is one hundred and fifty million kilometers away. '
+    'So this sunlight began its journey before this moment. '
+    'Moonlight? Just over one second from the Moon to Earth. '
+    'Look up. You are watching the past arrive.'
 )
 
 async def main():
     output = Path('V2/quick_2d/narration.mp3')
-    await edge_tts.Communicate(TEXT, 'en-US-AriaNeural', rate='+2%', volume='+0%').save(str(output))
-    print(f'Voiceover saved: {output} ({output.stat().st_size} bytes)')
+    await edge_tts.Communicate(
+        TEXT, 'en-US-AriaNeural', rate='-3%', volume='+0%', pitch='+3Hz'
+    ).save(str(output))
+    print(f'Expressive narration saved: {output} ({output.stat().st_size} bytes)')
 
 if __name__ == '__main__':
     asyncio.run(main())
