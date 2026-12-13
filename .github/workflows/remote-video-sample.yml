@@ -1,0 +1,37 @@
+name: Remote AI video sample
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: One original 6-second shot prompt; sent to the public LTX-Video Space for generation
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out current branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Call public LTX-Video inference Space
+        env:
+          PROMPT: ${{ inputs.prompt }}
+        run: |
+          python -m pip install --quiet requests
+          python V2/run_ltx_space.py
+      - name: Retain generated MP4 briefly for retrieval
+        uses: actions/upload-artifact@v4
+        with:
+          name: remote-ai-video-sample
+          path: V2/remote_ai_video_sample.mp4
+          if-no-files-found: error
+          retention-days: 1
