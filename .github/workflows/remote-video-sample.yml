@@ -7,6 +7,8 @@ on:
     paths-ignore:
       - 'V2/remote_ai_video_sample.mp4'
       - 'V2/generation_error.txt'
+      - 'V2/quick_2d/**'
+      - '.github/workflows/render-sunlight-2d-reel.yml'
   workflow_dispatch:
     inputs:
       prompt:

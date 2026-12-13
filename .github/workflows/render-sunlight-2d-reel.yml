@@ -1,0 +1,47 @@
+name: Render 2D sunlight explainer reel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out active branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Render original 2D animation and narration
+        run: |
+          python -m pip install --quiet pillow numpy imageio-ffmpeg edge-tts
+          python V2/quick_2d/make_sunlight_voiceover.py
+          python V2/quick_2d/render_sunlight_reel.py
+          python - <<'PY'
+          from pathlib import Path
+          p = Path('V2/quick_2d/sunlight_is_old_reel.mp4')
+          b = p.read_bytes()
+          assert len(b) > 100_000 and b'ftyp' in b[:64], 'Render is not a valid MP4'
+          print(f'Validated MP4: {len(b)} bytes')
+          PY
+      - name: Save reel as a short-lived artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunlight-is-old-2d-reel
+          path: V2/quick_2d/sunlight_is_old_reel.mp4
+          if-no-files-found: error
+          retention-days: 7
+      - name: Save rendered reel to active branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add V2/quick_2d/sunlight_is_old_reel.mp4
+          git commit -m 'Add rendered 2D sunlight explainer reel'
+          git push origin HEAD:${GITHUB_REF_NAME}
