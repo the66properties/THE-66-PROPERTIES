@@ -16,9 +16,8 @@ def main():
         raise SystemExit('PROMPT input is required')
     if not REFERENCE.is_file():
         raise SystemExit(f'Missing character reference image: {REFERENCE}')
-    token = os.environ.get('HF_TOKEN') or None
     try:
-        client = Client(BASE, hf_token=token, verbose=False)
+        client = Client(BASE, verbose=False)
         result = client.predict(
             prompt,
             'worst quality, blurry, distorted, inconsistent face, costume change, deformed hands, text, watermark',
