@@ -15,6 +15,8 @@
 - Based on the user's choices (epic tone, villager becomes wealthy through a clever invention, simple English, cross-platform), drafted a 30-second acted-scene concept, `V2/01_30-second-sample-scene.md`, about a villager's bamboo water-lift invention.
 - Created the Drive subfolder `V2` in the current project folder and uploaded the research brief, timed sample script, and animation tool requirements.
 - The 30-second deliverable is a script/animation brief, not a rendered video. Current workspace tools do not include a character-animation/video-generation renderer. The missing capabilities and pilot acceptance test are documented in `V2/02-animation-tools-needed.md`.
+- The user set the full-story target to 40 minutes, wants the villager's invention to make him rich while saving the village, and prefers simple English. Added a provisional eight-sequence outline in `V2/03_40min-story-outline.md`.
+- Documented Kling AI 4.0 as a candidate to test for a moving-character sample; it is not connected to this workspace. Its official guide describes 3–30 second generations and reference assets; actual access, results, and commercial terms still need verification.
 
 ### Release caveats
 

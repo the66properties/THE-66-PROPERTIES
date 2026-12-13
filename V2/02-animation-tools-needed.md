@@ -4,11 +4,13 @@
 
 The tools currently exposed in this workspace can generate still images and speech, but do not include a text-to-video/image-to-video or character-animation renderer. FFmpeg can assemble and edit video, but cannot create character acting by itself. Therefore, the 30-second scene in `01-30-second-sample-scene.md` is a production-ready script/animation brief, not a movie clip.
 
-## Required capabilities
+## Required capabilities and candidate tool
 
-Before producing the requested moving-character sample, provide or connect a toolchain with:
+The current workspace has no connected video-generation or character-animation renderer. A candidate to evaluate is **Kling AI 4.0**: its official user guide describes 3–30 second generations and up to 15 reference assets (images, video, elements, and voice styles). That makes it a possible fit for a 30-second character-consistency test, but does not guarantee good acting, character stability, usable lip-sync, access in the user's account/region, or commercial rights. Check the current product interface and terms before subscribing or publishing: https://kling.ai/quickstart/kling-4-model-user-guide
 
-1. **Character animation/video generation** capable of coherent motion, repeatable character identity/reference, several 4–6 second shots, and export without an unwanted watermark.
+Before production, the project needs access to a toolchain with:
+
+1. **Character animation/video generation** capable of coherent motion, repeatable character identity/reference, several shots, and export without an unwanted watermark.
 2. **Performance and dialogue controls** for body acting, facial expressions, eyelines, prop interaction, and visible dialogue/lip-sync. A static-image camera move is not sufficient.
 3. **Timeline editing** to join shots, add licensed music/effects, captions, titles, and a brand end card.
 4. **Review access** to inspect the rendered clip frame by frame and check visual consistency, lip-sync, audio, and duration.

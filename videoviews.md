@@ -22,4 +22,4 @@ The vertical cuts are formatted for Instagram, TikTok, Facebook, and YouTube (as
 ## V2 — new original villager-to-wealth film concept
 https://drive.google.com/drive/folders/1_w3lm7O_h_njqn_1gLkViyEb8lUcsD7g
 
-The folder contains the trend research and brief, a 30-second **time-coded animated-scene script** (not a rendered MP4), and the transparent animation-tool requirements. A real moving-character clip is blocked until a video-generation/character-animation tool is available in this workspace.
+The folder contains trend research, the 30-second **time-coded animated-scene script** (not a rendered MP4), a provisional 40-minute story outline, and an animation-tool readiness note naming Kling AI 4.0 as an unconnected candidate to test. A real moving-character clip is blocked until a video-generation/character-animation tool is connected to this workspace.
