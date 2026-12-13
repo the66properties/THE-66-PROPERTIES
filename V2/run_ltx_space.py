@@ -38,6 +38,10 @@ def main():
     except Exception as exc:
         message = f'{type(exc).__name__}: {str(exc)[:400]}'
         print(f'::error title=Image-conditioned generation failed::{message}')
+        summary = os.environ.get('GITHUB_STEP_SUMMARY')
+        if summary:
+            with open(summary, 'a', encoding='utf-8') as report:
+                report.write(f'## Image-conditioned generation error\\n\\n`{message}`\\n')
         raise
     video = result[0] if isinstance(result, (tuple, list)) else result
     if isinstance(video, dict):
@@ -57,4 +61,10 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as exc:
+        detail = f'{type(exc).__name__}: {str(exc)}'
+        Path('V2/generation_error.txt').write_text(detail, encoding='utf-8')
+        print(f'Image-conditioned generation failed: {detail[:500]}')
+        raise
